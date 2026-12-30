@@ -1,0 +1,66 @@
+name: Update c2blood
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency: update-c2blood
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s scripts
+      - id: check
+        run: |
+          python3 -B scripts/update.py
+          if [[ -n "$(git status --porcelain -- Formula/c2blood.rb)" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.changed == 'true'
+        with:
+          name: formula
+          path: Formula/c2blood.rb
+  test:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [macos-15, ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@master
+      - uses: actions/download-artifact@v4
+        with:
+          name: formula
+          path: candidate
+      - run: |
+          brew tap-new --no-git local/check
+          cp candidate/c2blood.rb "$(brew --repository local/check)/Formula/"
+          brew install --formula local/check/c2blood
+          brew test local/check/c2blood
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: formula
+          path: Formula
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/c2blood.rb
+          git commit -m "Update c2blood to the latest stable release"
+          git push origin HEAD:main
