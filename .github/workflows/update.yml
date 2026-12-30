@@ -1,10 +1,6 @@
 name: Update c2blood
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "17 * * * *"
-  push:
-    branches: [main]
 permissions:
   contents: read
 concurrency: update-c2blood

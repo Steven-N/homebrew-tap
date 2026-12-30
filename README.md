@@ -14,10 +14,9 @@ Install Blood 0.0.28 and Clang separately for translation.
 
 ## Publishing
 
+Updates run only on demand. To check the latest public release, open
 [Update c2blood](https://github.com/Steven-N/homebrew-tap/actions/workflows/update.yml)
-checks the latest public GitHub release of Steven-N/c2blood hourly. Use **Run workflow**
-on main to check immediately. GitHub can disable scheduled runs after 60 days of
-repository inactivity. If disabled, click **Enable workflow** before running it.
+and select **Run workflow** on `main`.
 
 Publish a stable tag like `v1.2.3` as the latest release with `SHA256SUMS` and
 all three platform archives. The workflow verifies each archive, renders the
